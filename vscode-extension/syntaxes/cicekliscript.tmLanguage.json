@@ -116,7 +116,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.cicekliscript",
-          "match": "\\b(type|len|range|str|int|float|time|sleep|bekle|clock|read_file|write_file|append_file|file_exists|delete_file|sin|cos|tan|sqrt|abs|floor|ceil|round|pow|log|min|max|random|split|join|trim|replace|contains|to_upper|to_lower|starts_with|ends_with|slice|sort|reverse|keys|values|has_key|clear|cls)\\b"
+          "match": "\\b(type|len|range|arrayList|arraylist|str|int|float|time|sleep|bekle|clock|read_file|write_file|append_file|file_exists|delete_file|sin|cos|tan|sqrt|abs|floor|ceil|round|pow|log|min|max|random|split|join|trim|replace|contains|to_upper|to_lower|starts_with|ends_with|slice|sort|reverse|keys|values|has_key|clear|cls)\\b"
         }
       ]
     },

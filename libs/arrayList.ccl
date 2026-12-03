@@ -1,0 +1,72 @@
+// CicekliScript ArrayList Kutuphanesi
+// Kullanim: import("arrayList");
+
+cicekli.deffunction create() {
+    return [];
+};
+
+cicekli.deffunction from(items) {
+    res = [];
+    for (x in items) {
+        res.append(x);
+    }
+    return res;
+};
+
+cicekli.deffunction add(list, item) {
+    list.append(item);
+    return list;
+};
+
+cicekli.deffunction insert(list, index, item) {
+    return list.insert(index, item);
+};
+
+cicekli.deffunction remove(list, index) {
+    return list.remove(index);
+};
+
+cicekli.deffunction get(list, index) {
+    return list[index];
+};
+
+cicekli.deffunction set(list, index, value) {
+    list[index] = value;
+    return list;
+};
+
+cicekli.deffunction indexOf(list, item) {
+    return list.indexOf(item);
+};
+
+cicekli.deffunction contains(list, item) {
+    return list.contains(item);
+};
+
+cicekli.deffunction size(list) {
+    return list.size();
+};
+
+cicekli.deffunction isEmpty(list) {
+    return list.isEmpty();
+};
+
+cicekli.deffunction clear(list) {
+    return list.clear();
+};
+
+cicekli.deffunction sort(list) {
+    return list.sort();
+};
+
+cicekli.deffunction reverse(list) {
+    return list.reverse();
+};
+
+cicekli.deffunction slice(list, start, end) {
+    return list.slice(start, end);
+};
+
+cicekli.deffunction join(list, sep) {
+    return list.join(sep);
+};

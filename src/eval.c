@@ -247,6 +247,114 @@ static Value native_pop(Value self, size_t arg_count, Value* args, int line) {
     return list_pop(as_list(list_val), idx);
 }
 
+static Value native_arraylist(Value self, size_t arg_count, Value* args, int line) {
+    (void)self;
+    (void)line;
+    ObjList* list = new_list();
+    gc_push_root(make_obj((Obj*)list));
+    if (arg_count == 1 && is_list(args[0])) {
+        ObjList* src = as_list(args[0]);
+        for (size_t i = 0; i < src->count; i++) {
+            list_append(list, src->items[i]);
+        }
+    } else {
+        for (size_t i = 0; i < arg_count; i++) {
+            list_append(list, args[i]);
+        }
+    }
+    gc_pop_roots(1);
+    return make_obj((Obj*)list);
+}
+
+static Value native_list_clear(Value self, size_t arg_count, Value* args, int line) {
+    Value target = self;
+    if (is_null(target)) {
+        if (arg_count != 1 || !is_list(args[0])) {
+            runtime_error(line, "clear() 1 liste argümanı bekler!");
+            return make_null();
+        }
+        target = args[0];
+    } else if (!is_list(target) || arg_count != 0) {
+        runtime_error(line, "list.clear() argüman almaz!");
+        return make_null();
+    }
+    as_list(target)->count = 0;
+    return target;
+}
+
+static Value native_list_insert(Value self, size_t arg_count, Value* args, int line) {
+    Value target = self;
+    int64_t idx = 0;
+    Value item = make_null();
+    if (!is_list(target)) {
+        if (arg_count != 3 || !is_list(args[0]) || !is_number(args[1])) {
+            runtime_error(line, "insert() 3 argüman (liste, indeks, eleman) bekler!");
+            return make_null();
+        }
+        target = args[0];
+        idx = (int64_t)as_number(args[1]);
+        item = args[2];
+    } else {
+        if (arg_count != 2 || !is_number(args[0])) {
+            runtime_error(line, "list.insert() 2 argüman (indeks, eleman) bekler!");
+            return make_null();
+        }
+        idx = (int64_t)as_number(args[0]);
+        item = args[1];
+    }
+    ObjList* list = as_list(target);
+    if (idx < 0) idx += (int64_t)list->count;
+    if (idx < 0) idx = 0;
+    if ((size_t)idx > list->count) idx = (int64_t)list->count;
+    list_append(list, make_null());
+    for (size_t i = list->count - 1; i > (size_t)idx; i--) {
+        list->items[i] = list->items[i - 1];
+    }
+    list->items[idx] = item;
+    return target;
+}
+
+static Value native_list_index_of(Value self, size_t arg_count, Value* args, int line) {
+    Value target = self;
+    Value needle = make_null();
+    if (!is_list(target)) {
+        if (arg_count != 2 || !is_list(args[0])) {
+            runtime_error(line, "index_of() 2 argüman (liste, eleman) bekler!");
+            return make_number(-1);
+        }
+        target = args[0];
+        needle = args[1];
+    } else {
+        if (arg_count != 1) {
+            runtime_error(line, "list.index_of() 1 argüman bekler!");
+            return make_number(-1);
+        }
+        needle = args[0];
+    }
+    ObjList* list = as_list(target);
+    for (size_t i = 0; i < list->count; i++) {
+        if (values_equal(list->items[i], needle)) {
+            return make_number((double)i);
+        }
+    }
+    return make_number(-1);
+}
+
+static Value native_list_is_empty(Value self, size_t arg_count, Value* args, int line) {
+    Value target = self;
+    if (!is_list(target)) {
+        if (arg_count != 1 || !is_list(args[0])) {
+            runtime_error(line, "is_empty() 1 liste argümanı bekler!");
+            return make_bool(false);
+        }
+        target = args[0];
+    } else if (arg_count != 0) {
+        runtime_error(line, "list.is_empty() argüman almaz!");
+        return make_bool(false);
+    }
+    return make_bool(as_list(target)->count == 0);
+}
+
 static Value native_type(Value self, size_t arg_count, Value* args, int line) {
     (void)self;
     if (arg_count != 1) {
@@ -1164,6 +1272,7 @@ static int resolve_lib_path(const char* path, char* out, size_t out_sz) {
     if (blen > 4 && strcmp(base + blen - 4, ".ccl") == 0) base[blen - 4] = '\0';
 
     const char* home = getenv("HOME");
+    if (!home) home = getenv("USERPROFILE");
     const char* exts[] = {".ccl", ".so", ".ms"};
     for (int e = 0; e < 3; e++) {
         snprintf(out, out_sz, "%s%s", base, exts[e]);
@@ -1249,7 +1358,9 @@ static Value native_import(Value self, size_t argc, Value* args, int line) {
     EvalResult res = eval_statements(stmts, count, mod_env);
 
     /* Extract module name from path (e.g. "r.ccl" -> "r") */
-    const char* slash = strrchr(resolved, '/');
+    const char* slash_fwd = strrchr(resolved, '/');
+    const char* slash_bwd = strrchr(resolved, '\\');
+    const char* slash = (slash_fwd && slash_bwd) ? (slash_fwd > slash_bwd ? slash_fwd : slash_bwd) : (slash_fwd ? slash_fwd : slash_bwd);
     const char* base = slash ? slash + 1 : resolved;
     char mod_name[128];
     snprintf(mod_name, sizeof(mod_name), "%s", base);
@@ -1323,6 +1434,8 @@ Environment* init_global_environment(void) {
     define_native(env, cicekli, "range", native_range, -1);
     define_native(env, cicekli, "append", native_append, -1);
     define_native(env, cicekli, "pop", native_pop, -1);
+    define_native(env, cicekli, "arrayList", native_arraylist, -1);
+    define_native(env, cicekli, "arraylist", native_arraylist, -1);
     define_native(env, cicekli, "type", native_type, 1);
     define_native(env, cicekli, "str", native_str, 1);
     define_native(env, cicekli, "int", native_int, 1);
@@ -1740,9 +1853,13 @@ Value eval_expression(Expr* expr, Environment* env, bool* had_error) {
 
             if (is_list(obj)) {
                 const char* m = expr->as.member.member;
-                if (strcmp(m, "append") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("append", native_append, 1))));
-                if (strcmp(m, "pop") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("pop", native_pop, -1))));
-                if (strcmp(m, "len") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("len", native_len, 0))));
+                if (strcmp(m, "append") == 0 || strcmp(m, "add") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("append", native_append, 1))));
+                if (strcmp(m, "pop") == 0 || strcmp(m, "remove") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("pop", native_pop, -1))));
+                if (strcmp(m, "len") == 0 || strcmp(m, "size") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("len", native_len, 0))));
+                if (strcmp(m, "clear") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("clear", native_list_clear, 0))));
+                if (strcmp(m, "insert") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("insert", native_list_insert, 2))));
+                if (strcmp(m, "index_of") == 0 || strcmp(m, "indexOf") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("indexOf", native_list_index_of, 1))));
+                if (strcmp(m, "is_empty") == 0 || strcmp(m, "isEmpty") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("isEmpty", native_list_is_empty, 0))));
                 if (strcmp(m, "sort") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("sort", native_sort, 0))));
                 if (strcmp(m, "reverse") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("reverse", native_reverse, 0))));
                 if (strcmp(m, "join") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("join", native_join, -1))));

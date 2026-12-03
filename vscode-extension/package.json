@@ -1,10 +1,9 @@
 {
-  "name": "cicekliscript",
-  "displayName": "CicekliScript",
+  "name": "cicekliscript-test-version",
+  "displayName": "CicekliScript(Test_Version)",
   "description": "CicekliScript dili (.ccl) — Dahili yerleşik C11 derleyicisi, sözdizimi renklendirme, snippet'lar ve tek tıkla çalıştırma.",
-  "version": "1.2.0",
   "version": "1.6.0",
-  "publisher": "dorukkdev",
+  "publisher": "local",
   "repository": {
     "type": "git",
     "url": "https://github.com/drkkahraman/CicekliScript"

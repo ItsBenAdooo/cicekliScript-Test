@@ -355,6 +355,33 @@ static Value native_list_is_empty(Value self, size_t arg_count, Value* args, int
     return make_bool(as_list(target)->count == 0);
 }
 
+static Value native_list_get(Value self, size_t arg_count, Value* args, int line) {
+    (void)self;
+    if (arg_count != 2 || !is_list(args[0]) || !is_number(args[1])) {
+        runtime_error(line, "arrayList.get() 2 argüman (liste, indeks) bekler!");
+        return make_null();
+    }
+    Value out = make_null();
+    if (!list_get(as_list(args[0]), (int64_t)as_number(args[1]), &out)) {
+        runtime_error(line, "arrayList.get(): İndeks sınır dışı!");
+        return make_null();
+    }
+    return out;
+}
+
+static Value native_list_set(Value self, size_t arg_count, Value* args, int line) {
+    (void)self;
+    if (arg_count != 3 || !is_list(args[0]) || !is_number(args[1])) {
+        runtime_error(line, "arrayList.set() 3 argüman (liste, indeks, değer) bekler!");
+        return make_null();
+    }
+    if (!list_set(as_list(args[0]), (int64_t)as_number(args[1]), args[2])) {
+        runtime_error(line, "arrayList.set(): İndeks sınır dışı!");
+        return make_null();
+    }
+    return args[0];
+}
+
 static Value native_type(Value self, size_t arg_count, Value* args, int line) {
     (void)self;
     if (arg_count != 1) {
@@ -1851,6 +1878,25 @@ Value eval_expression(Expr* expr, Environment* env, bool* had_error) {
                 return make_null();
             }
 
+            if (is_native(obj) && (strcmp(as_native(obj)->name, "arrayList") == 0 || strcmp(as_native(obj)->name, "arraylist") == 0)) {
+                const char* m = expr->as.member.member;
+                if (strcmp(m, "create") == 0 || strcmp(m, "from") == 0) return make_obj((Obj*)new_native(m, native_arraylist, -1));
+                if (strcmp(m, "add") == 0 || strcmp(m, "append") == 0) return make_obj((Obj*)new_native(m, native_append, -1));
+                if (strcmp(m, "insert") == 0) return make_obj((Obj*)new_native("insert", native_list_insert, -1));
+                if (strcmp(m, "remove") == 0 || strcmp(m, "pop") == 0) return make_obj((Obj*)new_native(m, native_pop, -1));
+                if (strcmp(m, "get") == 0) return make_obj((Obj*)new_native("get", native_list_get, 2));
+                if (strcmp(m, "set") == 0) return make_obj((Obj*)new_native("set", native_list_set, 3));
+                if (strcmp(m, "indexOf") == 0 || strcmp(m, "index_of") == 0) return make_obj((Obj*)new_native(m, native_list_index_of, -1));
+                if (strcmp(m, "contains") == 0) return make_obj((Obj*)new_native("contains", native_contains, -1));
+                if (strcmp(m, "size") == 0 || strcmp(m, "len") == 0) return make_obj((Obj*)new_native(m, native_len, -1));
+                if (strcmp(m, "isEmpty") == 0 || strcmp(m, "is_empty") == 0) return make_obj((Obj*)new_native(m, native_list_is_empty, -1));
+                if (strcmp(m, "clear") == 0) return make_obj((Obj*)new_native("clear", native_list_clear, -1));
+                if (strcmp(m, "sort") == 0) return make_obj((Obj*)new_native("sort", native_sort, -1));
+                if (strcmp(m, "reverse") == 0) return make_obj((Obj*)new_native("reverse", native_reverse, -1));
+                if (strcmp(m, "slice") == 0) return make_obj((Obj*)new_native("slice", native_slice, -1));
+                if (strcmp(m, "join") == 0) return make_obj((Obj*)new_native("join", native_join, -1));
+            }
+
             if (is_list(obj)) {
                 const char* m = expr->as.member.member;
                 if (strcmp(m, "append") == 0 || strcmp(m, "add") == 0) return make_obj((Obj*)new_bound_method(obj, make_obj((Obj*)new_native("append", native_append, 1))));
@@ -1915,6 +1961,25 @@ Value eval_expression(Expr* expr, Environment* env, bool* had_error) {
             Value idx = eval_expression(expr->as.index.index, env, had_error);
             gc_pop_roots(1);
             if (*had_error) return make_null();
+
+            if (is_native(obj) && (strcmp(as_native(obj)->name, "arrayList") == 0 || strcmp(as_native(obj)->name, "arraylist") == 0)) {
+                const char* m = expr->as.member.member;
+                if (strcmp(m, "create") == 0 || strcmp(m, "from") == 0) return make_obj((Obj*)new_native(m, native_arraylist, -1));
+                if (strcmp(m, "add") == 0 || strcmp(m, "append") == 0) return make_obj((Obj*)new_native(m, native_append, -1));
+                if (strcmp(m, "insert") == 0) return make_obj((Obj*)new_native("insert", native_list_insert, -1));
+                if (strcmp(m, "remove") == 0 || strcmp(m, "pop") == 0) return make_obj((Obj*)new_native(m, native_pop, -1));
+                if (strcmp(m, "get") == 0) return make_obj((Obj*)new_native("get", native_list_get, 2));
+                if (strcmp(m, "set") == 0) return make_obj((Obj*)new_native("set", native_list_set, 3));
+                if (strcmp(m, "indexOf") == 0 || strcmp(m, "index_of") == 0) return make_obj((Obj*)new_native(m, native_list_index_of, -1));
+                if (strcmp(m, "contains") == 0) return make_obj((Obj*)new_native("contains", native_contains, -1));
+                if (strcmp(m, "size") == 0 || strcmp(m, "len") == 0) return make_obj((Obj*)new_native(m, native_len, -1));
+                if (strcmp(m, "isEmpty") == 0 || strcmp(m, "is_empty") == 0) return make_obj((Obj*)new_native(m, native_list_is_empty, -1));
+                if (strcmp(m, "clear") == 0) return make_obj((Obj*)new_native("clear", native_list_clear, -1));
+                if (strcmp(m, "sort") == 0) return make_obj((Obj*)new_native("sort", native_sort, -1));
+                if (strcmp(m, "reverse") == 0) return make_obj((Obj*)new_native("reverse", native_reverse, -1));
+                if (strcmp(m, "slice") == 0) return make_obj((Obj*)new_native("slice", native_slice, -1));
+                if (strcmp(m, "join") == 0) return make_obj((Obj*)new_native("join", native_join, -1));
+            }
 
             if (is_list(obj)) {
                 if (!is_number(idx)) {
@@ -2074,6 +2139,25 @@ Value eval_expression(Expr* expr, Environment* env, bool* had_error) {
             Value val = eval_expression(expr->as.index_assign.value, env, had_error);
             gc_pop_roots(2);
             if (*had_error) return make_null();
+
+            if (is_native(obj) && (strcmp(as_native(obj)->name, "arrayList") == 0 || strcmp(as_native(obj)->name, "arraylist") == 0)) {
+                const char* m = expr->as.member.member;
+                if (strcmp(m, "create") == 0 || strcmp(m, "from") == 0) return make_obj((Obj*)new_native(m, native_arraylist, -1));
+                if (strcmp(m, "add") == 0 || strcmp(m, "append") == 0) return make_obj((Obj*)new_native(m, native_append, -1));
+                if (strcmp(m, "insert") == 0) return make_obj((Obj*)new_native("insert", native_list_insert, -1));
+                if (strcmp(m, "remove") == 0 || strcmp(m, "pop") == 0) return make_obj((Obj*)new_native(m, native_pop, -1));
+                if (strcmp(m, "get") == 0) return make_obj((Obj*)new_native("get", native_list_get, 2));
+                if (strcmp(m, "set") == 0) return make_obj((Obj*)new_native("set", native_list_set, 3));
+                if (strcmp(m, "indexOf") == 0 || strcmp(m, "index_of") == 0) return make_obj((Obj*)new_native(m, native_list_index_of, -1));
+                if (strcmp(m, "contains") == 0) return make_obj((Obj*)new_native("contains", native_contains, -1));
+                if (strcmp(m, "size") == 0 || strcmp(m, "len") == 0) return make_obj((Obj*)new_native(m, native_len, -1));
+                if (strcmp(m, "isEmpty") == 0 || strcmp(m, "is_empty") == 0) return make_obj((Obj*)new_native(m, native_list_is_empty, -1));
+                if (strcmp(m, "clear") == 0) return make_obj((Obj*)new_native("clear", native_list_clear, -1));
+                if (strcmp(m, "sort") == 0) return make_obj((Obj*)new_native("sort", native_sort, -1));
+                if (strcmp(m, "reverse") == 0) return make_obj((Obj*)new_native("reverse", native_reverse, -1));
+                if (strcmp(m, "slice") == 0) return make_obj((Obj*)new_native("slice", native_slice, -1));
+                if (strcmp(m, "join") == 0) return make_obj((Obj*)new_native("join", native_join, -1));
+            }
 
             if (is_list(obj)) {
                 if (!is_number(idx)) {
